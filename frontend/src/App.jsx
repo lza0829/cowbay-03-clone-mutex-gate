@@ -5,6 +5,7 @@ import 卷册 from "./pages/卷册.jsx";
 import 快照簿 from "./pages/快照簿.jsx";
 import COW层叠 from "./pages/COW层叠.jsx";
 import 克隆册 from "./pages/克隆册.jsx";
+import 克隆互斥 from "./pages/克隆互斥.jsx";
 import 回滚点 from "./pages/回滚点.jsx";
 import 删账 from "./pages/删账.jsx";
 import 影卷核 from "./pages/影卷核.jsx";
@@ -15,6 +16,7 @@ const 链 = [
   ["/快照簿", "快照簿"],
   ["/COW层叠", "COW层叠"],
   ["/克隆册", "克隆册"],
+  ["/克隆互斥", "克隆互斥闸"],
   ["/回滚点", "回滚点"],
   ["/删账", "删账"],
   ["/影卷核", "影卷核"],
@@ -52,6 +54,7 @@ export default function App() {
           <Route path="/快照簿" element={<快照簿 />} />
           <Route path="/COW层叠" element={<COW层叠 />} />
           <Route path="/克隆册" element={<克隆册 />} />
+          <Route path="/克隆互斥" element={<克隆互斥 />} />
           <Route path="/回滚点" element={<回滚点 />} />
           <Route path="/删账" element={<删账 />} />
           <Route path="/影卷核" element={<影卷核 />} />

@@ -17,6 +17,15 @@ def 新号(前缀: str) -> str:
     return f"{前缀}-{uuid.uuid4().hex[:10]}"
 
 
+def 克隆册行数(c, 快照号: str | None = None) -> int:
+    """克隆数的唯一计数源：永远数 克隆册 行（总览/影卷核/克隆互斥核证共用）。"""
+    if 快照号 is None:
+        return c.execute("SELECT COUNT(*) FROM 克隆册").fetchone()[0]
+    return c.execute(
+        "SELECT COUNT(*) FROM 克隆册 WHERE 来源快照=?", (快照号,)
+    ).fetchone()[0]
+
+
 def 初始化(c) -> None:
     c.executescript(
         """
@@ -77,6 +86,10 @@ def 演示清台(c) -> dict:
     初始化(c)
     for t in ("删账", "回滚点", "克隆册", "cow层叠", "快照簿", "卷册"):
         c.execute(f"DELETE FROM {t}")
+    # 克隆互斥闸专账一并清台（懒导入避免模块环）；清台后对撞现场可重复点完。
+    from app.modules import 克隆互斥闸
+    克隆互斥闸.初始化(c)
+    c.execute("DELETE FROM 克隆互斥账")
     ts = 现在()
     c.execute(
         "INSERT INTO 卷册(卷号,名,态,父快照,入册时) VALUES(?,?,?,?,?)",
@@ -96,7 +109,7 @@ def 总览(c) -> dict:
         "快照数": c.execute("SELECT COUNT(*) FROM 快照簿").fetchone()[0],
         "活快照": c.execute("SELECT COUNT(*) FROM 快照簿 WHERE 态='活'").fetchone()[0],
         "层数": c.execute("SELECT COUNT(*) FROM cow层叠").fetchone()[0],
-        "克隆数": c.execute("SELECT COUNT(*) FROM 克隆册").fetchone()[0],
+        "克隆数": 克隆册行数(c),
         "回滚点": c.execute("SELECT COUNT(*) FROM 回滚点").fetchone()[0],
         "删账行": c.execute("SELECT COUNT(*) FROM 删账").fetchone()[0],
     }
@@ -135,26 +148,10 @@ def 演示快照(c, 卷号: str = "卷甲") -> dict:
     return {"快照号": 快照号, "层号": 层号, "层代": 代, "总览": 总览(c)}
 
 
-def 自快照克隆(c, 快照号: str) -> dict:
-    快 = c.execute("SELECT * FROM 快照簿 WHERE 快照号=?", (快照号,)).fetchone()
-    if not 快:
-        raise 影卷异常("快照不存在")
-    if 快["态"] == "作废":
-        raise 影卷异常("作废快照不可克隆")
-    ts = 现在()
-    卷号 = 新号("克卷")
-    克隆号 = 新号("克")
-    c.execute(
-        "INSERT INTO 卷册(卷号,名,态,父快照,入册时) VALUES(?,?,?,?,?)",
-        (卷号, f"克隆自{快照号[-6:]}", "克隆", 快照号, ts),
-    )
-    c.execute(
-        "INSERT INTO 克隆册(克隆号,卷号,来源快照,启时) VALUES(?,?,?,?)",
-        (克隆号, 卷号, 快照号, ts),
-    )
-    c.execute("UPDATE 快照簿 SET 引用数=引用数+1 WHERE 快照号=?", (快照号,))
-    c.commit()
-    return {"克隆号": 克隆号, "卷号": 卷号, "总览": 总览(c)}
+def 自快照克隆(c, 快照号: str, 入口: str = "主") -> dict:
+    # 主链克隆同样过克隆互斥闸（专账流水克斥证），不存在绕过闸的克隆入口。
+    from app.modules import 克隆互斥闸
+    return 克隆互斥闸.互斥克隆(c, 快照号, 入口)
 
 
 def 强删快照(c, 快照号: str) -> dict:
@@ -203,7 +200,7 @@ def 影卷核(c) -> dict:
     活快 = c.execute("SELECT COUNT(*) FROM 快照簿 WHERE 态 IN ('活','封印')").fetchone()[0]
     层 = c.execute("SELECT COUNT(*) FROM cow层叠").fetchone()[0]
     引用和 = c.execute("SELECT COALESCE(SUM(引用数),0) FROM 快照簿").fetchone()[0]
-    克隆 = c.execute("SELECT COUNT(*) FROM 克隆册").fetchone()[0]
+    克隆 = 克隆册行数(c)  # 与总览/克隆互斥核证同一计数源
     封印点 = c.execute("SELECT COUNT(*) FROM 回滚点 WHERE 封印='是'").fetchone()[0]
     核对 = (
         卷数 >= 1
@@ -212,7 +209,7 @@ def 影卷核(c) -> dict:
         and 引用和 == 克隆
         and (封印点 >= 1 or 克隆 >= 1)
     )
-    return {
+    out = {
         "卷数": 卷数,
         "有效快照": 活快,
         "层数": 层,
@@ -221,3 +218,22 @@ def 影卷核(c) -> dict:
         "封印回滚点": 封印点,
         "核对位": "通过" if 核对 else "未齐",
     }
+    # 克隆互斥闸同改：把克斥证有无与闸核对位并入影卷核（同源数据，不另起计数）。
+    try:
+        from app.modules import 克隆互斥闸
+        闸核 = 克隆互斥闸.核证(c)
+        out["互斥有无"] = 闸核["互斥有无"]
+        out["互斥证数"] = 闸核["互斥账行数"]
+        out["互斥成证数"] = 闸核["互斥成证数"]
+        out["互斥核对位"] = 闸核["核对位"]
+        out["克隆互斥对拍一致"] = "是" if 闸核["对拍"]["全一致"] else "否"
+        if 闸核["双绿问题"]:
+            out["核对位"] = "未齐"
+    except Exception:
+        # 闸表尚未初始化的极端早启场景不拖垮主链核证。
+        out["互斥有无"] = "无"
+        out["互斥证数"] = 0
+        out["互斥成证数"] = 0
+        out["互斥核对位"] = "未齐"
+        out["克隆互斥对拍一致"] = "否"
+    return out

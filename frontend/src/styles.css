@@ -77,3 +77,54 @@ th, td { padding: 9px 10px; border-bottom: 1px solid var(--线); text-align: lef
 th { background: #f3f6fa; color: var(--次); font-weight: 600; }
 .空 { color: var(--次); }
 .错 { color: #a33; white-space: pre-wrap; }
+
+/* ===== 克隆互斥闸：甲乙分色 / 灯牌 / 核对点 / 样张下载 ===== */
+.现场选 { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 6px 0 14px; }
+.现场选 label { font-weight: 700; color: var(--次); }
+.现场选 select { min-width: 360px; max-width: 100%; }
+.闸徽 {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #7a4a12;
+  background: #fdf0d9; border: 1px solid #ecd0a0; border-radius: 999px; padding: 5px 12px;
+}
+.对撞格 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 4px 0 12px; }
+.入口卡 { border: 1px solid var(--线); border-radius: 10px; padding: 14px; background: #f8fafc; }
+.入口卡.甲卡 { border-color: #b9d2f5; background: #f2f7ff; }
+.入口卡.乙卡 { border-color: #f0cdb4; background: #fdf4ee; }
+.入口头 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.入口头 b { font-size: 16px; }
+.入口说 { margin: 6px 0 10px !important; font-size: 12.5px; }
+.回包 { font-size: 12.5px; line-height: 1.7; color: var(--墨); word-break: break-all; }
+.文案绿 { color: #15803d; font-weight: 700; }
+.文案红 { color: #b42318; font-weight: 700; }
+button.甲钮 { background: #2b6cb0; border-color: #2b6cb0; color: #fff; padding: 10px 18px; font-size: 15px; }
+button.乙钮 { background: var(--锈); border-color: var(--锈); color: #fff; padding: 10px 18px; font-size: 15px; }
+button.对撞钮 { background: var(--牌); border-color: var(--牌); color: #fff; padding: 10px 18px; font-size: 15px; }
+.提示 { font-size: 13px; }
+.提示 code { background: #eef2f6; border-radius: 4px; padding: 1px 5px; }
+.灯 { display: inline-flex; align-items: center; gap: 7px; font-weight: 800; font-size: 14px; white-space: nowrap; }
+.灯点 { width: 11px; height: 11px; border-radius: 50%; display: inline-block; background: #9aa6b5; }
+.灯.空 { color: var(--次); font-weight: 600; }
+.灯.绿 { color: #15803d; }
+.灯.绿 .灯点 { background: #16a34a; box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.16); }
+.灯.红 { color: #b42318; }
+.灯.红 .灯点 { background: #dc2626; box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.16); }
+.字绿 { color: #15803d; }
+.字红 { color: #b42318; }
+.项 b.小字 { font-size: 13px; word-break: break-all; }
+.核对点盒 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 6px 14px; margin: 4px 0 8px; }
+.核对点行 { display: flex; gap: 8px; align-items: baseline; font-size: 13.5px; padding: 6px 10px; border-radius: 8px; background: #f5f8fb; border: 1px solid var(--线); }
+.核对点行.过 { color: #15803d; }
+.核对点行.不过 { color: #b42318; background: #fdf2f2; border-color: #f0c4c4; }
+.过滤行 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.过滤行 input { font: inherit; padding: 8px 10px; border: 1px solid var(--线); border-radius: 8px; background: #fff; color: var(--墨); }
+a.下载钮 {
+  display: inline-block; text-decoration: none; font-weight: 700; font-size: 14px;
+  border: 1px solid #2b6cb0; color: #2b6cb0; background: #f2f7ff;
+  border-radius: 8px; padding: 8px 12px;
+}
+a.下载钮:hover { background: #e3efff; }
+.扫尾报 { background: #f5f8fb; border: 1px solid var(--线); border-radius: 8px; padding: 12px; font-size: 13px; line-height: 1.8; white-space: pre-wrap; }
+@media (max-width: 760px) {
+  .对撞格 { grid-template-columns: 1fr; }
+  .现场选 select { min-width: 0; width: 100%; }
+}

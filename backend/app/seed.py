@@ -1,10 +1,10 @@
 from app.db import 连接
-from app.modules import 影卷栈
+from app.modules import 影卷栈, 克隆互斥闸
 
 空桩说明 = {
     "快照半截回滚": "空桩待实装",
     "层叠世代钉": "空桩待实装",
-    "克隆互斥闸": "空桩待实装",
+    "克隆互斥闸": "已实装：专账流水克斥证",
     "回滚封印写": "空桩待实装",
     "忙点删快照": "空桩待实装",
     "跨卷串层禁": "空桩待实装",
@@ -30,14 +30,23 @@ def 初始化库() -> None:
     c = 连接()
     try:
         影卷栈.初始化(c)
+        克隆互斥闸.初始化(c)
         for 名, 说明 in 空桩说明.items():
             c.execute(
                 "INSERT OR IGNORE INTO 空桩(名,说明,态) VALUES(?,?,?)",
                 (名, 说明, "空"),
             )
+        # 克隆互斥闸已实装：把桩位翻成实装态（INSERT OR IGNORE 不会覆盖旧行）。
+        c.execute(
+            "INSERT INTO 空桩(名,说明,态) VALUES(?,?,?) "
+            "ON CONFLICT(名) DO UPDATE SET 说明=excluded.说明, 态=excluded.态",
+            ("克隆互斥闸", "已实装：专账流水克斥证，同快照一胜余败", "实装"),
+        )
         if c.execute("SELECT COUNT(*) FROM 卷册").fetchone()[0] == 0:
             影卷栈.演示清台(c)
         else:
             c.commit()
+        # 拉起扫尾：清理半截克隆残留与半写互斥证，引用数回打克隆册水位。
+        克隆互斥闸.拉起扫尾(c)
     finally:
         c.close()
